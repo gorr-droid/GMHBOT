@@ -1,4 +1,5 @@
 import { parse } from 'parse5';
+import { brokerPartnerId, brokerSignupUrl } from './config.mjs';
 
 const hosts = new Set(['gmh-shop.com', 'www.gmh-shop.com']);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -130,6 +131,14 @@ function shorten(text, size) {
 const profileMark = 'https://gmh-shop.com/aurum-desk-mark.webp';
 const archiveUrl = 'https://gmh-shop.com/aurum';
 const statementUrl = 'https://www.federalreserve.gov/newsevents/pressreleases/monetary20251029a.htm';
+const brokerLabel = 'Register with RoboForex';
+const brokerDisclosure = 'Aurum Desk may earn a referral commission. CFDs are high risk. You can lose your entire deposit.';
+const brokerEligibility = 'For eligible residents outside the EU, EEA, UK and Malaysia.';
+const discordBrokerLink = '[' + brokerLabel + '](' + brokerSignupUrl + ')';
+
+function brokerFooter(link) {
+  return link + ' · Partner ID ' + brokerPartnerId + '\n' + brokerDisclosure + '\n' + brokerEligibility;
+}
 
 export function sampleArticle(kind) {
   if (!['news', 'plan'].includes(kind)) throw new Error('Unknown article type.');
@@ -193,6 +202,7 @@ export function discordArticle(post) {
   if (copy.context) fields.push({ name: copy.noteLabel, value: discordText(copy.context) });
   if (copy.sources.length) fields.push({ name: copy.sources.length === 1 ? 'Source' : 'Sources',
     value: sourceLinks(copy, 'discord') });
+  fields.push({ name: 'Affiliate link', value: brokerFooter(discordBrokerLink) });
   return { embeds: [{
     author: { name: 'Aurum Desk  /  ' + copy.label, icon_url: profileMark },
     color: 0xc5a45b, title: discordText(copy.title), description: discordText(copy.summary), fields,
@@ -200,10 +210,11 @@ export function discordArticle(post) {
   }], components: [linkRow(copy)], allowedMentions: { parse: [], repliedUser: false } };
 }
 
-function telegramLines(copy, bold, italic, text, links) {
+function telegramLines(copy, bold, italic, text, links, brokerLink) {
   return [bold('Aurum Desk') + '  ·  ' + copy.label + '  /  XAU/USD', bold(text(copy.title)), text(copy.summary),
     copy.context && (bold(copy.noteLabel) + '\n' + text(copy.context)),
-    copy.sources.length > 0 && links, italic(copy.footer)
+    copy.sources.length > 0 && links, italic(copy.footer),
+    bold('Affiliate link') + '\n' + brokerFooter(brokerLink)
   ].filter(Boolean).join('\n\n');
 }
 
@@ -211,7 +222,8 @@ export function telegramArticle(post) {
   const copy = articleCopy(post);
   const bold = s => '<b>' + s + '</b>';
   const sources = (copy.sources.length > 1 ? 'Sources' : 'Source') + '  ·  ' + sourceLinks(copy, 'telegram');
-  const text = telegramLines(copy, bold, s => '<i>' + s + '</i>', html, sources);
+  const brokerLink = '<a href="' + html(brokerSignupUrl) + '">' + brokerLabel + '</a>';
+  const text = telegramLines(copy, bold, s => '<i>' + s + '</i>', html, sources, brokerLink);
   return { text, parse_mode: 'HTML', link_preview_options: { is_disabled: true },
     reply_markup: { inline_keyboard: [[{ text: copy.button, url: copy.link }]] } };
 }
@@ -222,7 +234,7 @@ export function discordArticlePreview(post, platform) {
   if (platform !== 'telegram') throw new Error('Unknown preview platform.');
   const copy = articleCopy(post);
   const links = (copy.sources.length > 1 ? 'Sources' : 'Source') + '  ·  ' + sourceLinks(copy, 'discord');
-  const description = telegramLines(copy, s => '**' + s + '**', s => '_' + s + '_', discordText, links);
+  const description = telegramLines(copy, s => '**' + s + '**', s => '_' + s + '_', discordText, links, discordBrokerLink);
   return { embeds: [{ color: 0x269ed4, description }], components: [linkRow(copy)],
     allowedMentions: { parse: [], repliedUser: false } };
 }

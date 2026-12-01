@@ -1,5 +1,8 @@
 import { resolve } from 'node:path';
 
+export const brokerPartnerId = 'vlbl';
+export const brokerSignupUrl = 'https://my.roboforex.com/en/?a=' + brokerPartnerId;
+
 const discordId = /^[1-9]\d{16,19}$/;
 
 export function readConfig(env, base = process.cwd()) {

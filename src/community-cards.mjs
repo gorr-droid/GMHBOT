@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { PermissionFlagsBits as P } from 'discord.js';
 import { GUILD_ID, snowflake } from './onboarding.mjs';
+import { brokerPartnerId, brokerSignupUrl } from './config.mjs';
 
 const gold = 0xcda85b;
 const mark = 'https://gmh-shop.com/aurum-desk-mark.webp';
@@ -78,7 +79,7 @@ export const ticketTopics = {
     prompt: 'Attach your chart with the instrument and timeframe visible. What level matters to you, and what would invalidate your idea?' },
   community: { label: 'Community / VIP access', emoji: '🎟️', summary: 'Ask about the community or request access to the free VIP group.',
     prompt: 'Tell us which community space you want to join or need help accessing.\n\n' +
-      'If you are applying for free VIP through a new RoboForex account and the service is available in your country, use the [RoboForex registration link](https://my.roboforex.com/en/?a=vlbl). If the form asks for a partner ID, enter `vlbl`. Aurum Desk may earn a referral commission.\n\n' +
+      'If you are applying for free VIP through a new RoboForex account and the service is available in your country, use the [RoboForex registration link](' + brokerSignupUrl + '). If the form asks for a partner ID, enter `' + brokerPartnerId + '`. Aurum Desk may earn a referral commission.\n\n' +
       'If you already registered through our link, say so here. The owner will check your referral before granting access.' },
 };
 
