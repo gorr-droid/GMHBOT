@@ -231,6 +231,26 @@ test('a public article contributes its own context and source anchors to the act
   assert.equal(state.sent.length, 2);
 });
 
+test('news and plans carry a separate registration footer on both channels', () => {
+  const signup = 'https://my.roboforex.com/en/?a=vlbl';
+  for (const kind of ['news', 'plan']) {
+    const article = { ...sampleArticle(kind), historical: false, url: origin + '/aurum/daily-' + kind };
+    const discord = discordArticle(article);
+    const telegram = telegramArticle(article);
+    const field = discord.embeds[0].fields.at(-1);
+    assert.equal(field.name, 'Affiliate link');
+    assert.ok(field.value.startsWith('[Register with RoboForex](' + signup + ')'));
+    assert.ok(telegram.text.includes('<a href="' + signup + '">Register with RoboForex</a>'));
+    for (const footer of [field.value, telegram.text.split('<b>Affiliate link</b>')[1]]) {
+      assert.match(footer, /Partner ID vlbl/);
+      assert.match(footer, /may earn a referral commission/);
+      assert.match(footer, /You can lose your entire deposit/);
+    }
+    assert.equal(discord.components[0].components[0].url, article.url);
+    assert.equal(telegram.reply_markup.inline_keyboard[0][0].url, article.url);
+  }
+});
+
 test('format upgrade pauses old opt-ins exactly once and preserves the delivery ledger and Telegram binding', async t => {
   const { state, install, enable, dataDir } = harness(t);
   const old = install();
