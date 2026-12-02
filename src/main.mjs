@@ -22,7 +22,7 @@ async function main(command) {
   const { createPublisher } = await import('./publisher.mjs');
   const { installOwnerControls } = await import('./owner-controls.mjs');
   const { OWNER_ID } = await import('./onboarding.mjs');
-  let publisher, tickets, controls;
+  let publisher, tickets, controls, manualPublisher;
   const client = await startDiscord({
     ...options,
     hasTicketPanel: () => tickets?.hasPanel(),
@@ -42,6 +42,30 @@ async function main(command) {
       controls = installOwnerControls(connectedClient, {guild, state, tickets, publisher,
         installRules: createRulesPanelInstaller(connectedClient, state, options)});
       publisher.start();
+      if (process.env.AURUM_PUBLISHER_KEY) {
+        try {
+          const { startManualPublisher } = await import('./manual-publisher.mjs');
+          const { createManualDestinations } = await import('./manual-destinations.mjs');
+          const { join } = await import('node:path');
+          const volume = process.env.RAILWAY_VOLUME_MOUNT_PATH;
+          if (process.env.RAILWAY_PROJECT_ID && !volume) {
+            throw new Error('Railway requires a persistent volume for publisher receipts.');
+          }
+          const destinations = createManualDestinations({
+            client: connectedClient, guild, telegramToken: options.telegramToken,
+            communityChatId: process.env.AURUM_PUBLISHER_COMMUNITY_ID || '-1003998815839',
+            vipChatId: process.env.AURUM_PUBLISHER_VIP_ID || '-1004471094115'
+          });
+          manualPublisher = await startManualPublisher({
+            key: process.env.AURUM_PUBLISHER_KEY, dataDir: volume ? join(volume, 'aurum-publisher') : options.dataDir, destinations,
+            port: Number(process.env.AURUM_PUBLISHER_PORT || process.env.PORT || 8080),
+            host: process.env.AURUM_PUBLISHER_BIND || '0.0.0.0'
+          });
+          console.log('Aurum Publisher is listening on port ' + manualPublisher.port + '.');
+        } catch {
+          console.error('Manual publishing could not start. Check the publisher key, port and persistent volume.');
+        }
+      }
     },
     getDraftPreview: async (platform) => {
       if (!['telegram', 'discord'].includes(platform)) throw new Error('Unknown preview platform.');
@@ -53,7 +77,7 @@ async function main(command) {
   const close = () => {
     if (!closing) closing = (async () => {
       await controls.close();
-      await Promise.allSettled([tickets.close(), publisher.close()]);
+      await Promise.allSettled([tickets.close(), publisher.close(), manualPublisher?.close()]);
       await client.destroy();
     })().catch(() => { console.error('Shutdown needs review.'); process.exitCode = 1; });
     return closing;
