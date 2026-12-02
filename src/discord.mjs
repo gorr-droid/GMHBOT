@@ -6,6 +6,7 @@ import {
   assertEligibleMember, assertServer, observeJoin, openOnboardingState, rulesClickAllowed, snowflake,
 } from './onboarding.mjs';
 import { channelCard, joinCard, rulesCard, welcomeCard } from './community-cards.mjs';
+import { installDepartureAlerts, verifyDepartureDestination } from './departures.mjs';
 
 const RULES = 'aurum-rules-v1';
 const CONTROL = 'aurum-owner-v1';
@@ -92,7 +93,7 @@ async function connect(options, listen) {
   if (options.installHandlers && listen) intents.push(GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.DirectMessages);
   const client = new Client({
     intents,
-    partials:[Partials.Channel],
+    partials:[Partials.Channel, Partials.GuildMember],
     allowedMentions: silent.allowedMentions,
     rest: { retries: 0, timeout: 15000 },
   });
@@ -275,7 +276,8 @@ export async function handleRulesButton(interaction, options, state, client) {
 }
 
 export async function startDiscord(options) {
-  const { client } = await connect(options, (client, afterVerification) => {
+  const { client, guild } = await connect(options, (client, afterVerification) => {
+    installDepartureAlerts(client, afterVerification);
     // A fresh Gateway session needs its activity again, including after a reconnect.
     client.on(Events.ShardReady, shardId => afterVerification(() => {
       if (client.user?.id === AURUM_BOT_ID && client.user.bot) {
@@ -301,5 +303,11 @@ export async function startDiscord(options) {
       },
     ));
   });
+  try {
+    await verifyDepartureDestination(guild);
+    console.log('Member departure alerts ready in the original staff channel (view, send and embed verified).');
+  } catch {
+    console.error('Member departure alerts need attention. Check access to the original staff channel.');
+  }
   return client;
 }
